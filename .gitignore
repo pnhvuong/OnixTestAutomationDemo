@@ -1,0 +1,35 @@
+# Node
+node_modules/
+*.log
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+/playwright/.cache/
+/playwright/.auth/
+.playwright-mcp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Allure
+allure-results/
+allure-report/
+allure-history/
+
+# Local runtime configuration
+.local/

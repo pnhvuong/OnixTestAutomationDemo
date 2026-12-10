@@ -1,0 +1,10 @@
+export const COMPANY_KEYS = {
+  SUPPLIER: 'SUPPLIER',
+  SUPPLIER_EXPRESS_1: 'SUPPLIER_EXPRESS_1',
+  OWNER_1: 'OWNER_1',
+  OWNER_2: 'OWNER_2',
+  INSPECTOR: 'INSPECTOR',
+  PERFORMANCE_1: 'PERFORMANCE_1',
+} as const;
+
+export type CompanyKey = (typeof COMPANY_KEYS)[keyof typeof COMPANY_KEYS];

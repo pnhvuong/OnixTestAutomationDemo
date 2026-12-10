@@ -1,0 +1,10 @@
+import { PRODUCT_KEYS, ProductKey } from '@onix-work/models/product/product-key';
+
+export const TEST_PRODUCTION_PRODUCT_IDS = {
+  [PRODUCT_KEYS.SUPPLIER_UNIQUE_01]: 152385,
+  [PRODUCT_KEYS.SUPPLIER_PART_01]: 152427,
+  [PRODUCT_KEYS.SUPPLIER_STOCK_01]: 194989,
+  [PRODUCT_KEYS.SUPPLIER_CONSUMABLE_01]: 152389,
+
+  [PRODUCT_KEYS.SUPPLIER_PART_WITH_PROPERTIES]: 206750,
+} as const satisfies Record<ProductKey, number>;

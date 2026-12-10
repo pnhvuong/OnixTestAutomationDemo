@@ -1,0 +1,252 @@
+name: Web Tests
+
+run-name:
+  Web Tests · ${{ inputs.application || 'Onix Work' }} · ${{ inputs.environment || 'Beta' }} ·
+  ${{inputs.browser || 'Chrome' }}
+
+on:
+  workflow_call:
+    inputs:
+      application:
+        description: Application(s) to test
+        type: string
+        default: Onix Work
+
+      environment:
+        description: Target environment
+        type: string
+        default: Beta
+
+      browser:
+        description: Browser for test execution
+        type: string
+        default: Chrome
+
+      workers:
+        description: Number of parallel workers. Auto to use available account pairs
+        type: string
+        default: Auto
+
+      tag:
+        description: Optional tag or regular expression to include (e.g. @smoke).
+        type: string
+        default: ''
+
+      exclude_tag:
+        description: Optional tag or regular expression to exclude (e.g. @flaky).
+        type: string
+        default: ''
+
+  workflow_dispatch:
+    inputs:
+      application:
+        description: Application(s) to test
+        type: choice
+        required: true
+        default: Onix Work
+        options:
+          - Onix Work
+          - Onix Admin
+          - Onix Console
+          - Onix Shop
+          - All
+
+      environment:
+        description: Target environment
+        type: choice
+        required: true
+        default: Beta
+        options:
+          - Beta
+          - Test
+          - Production
+
+      browser:
+        description: Browser for test execution
+        type: choice
+        required: true
+        default: Chrome
+        options:
+          - Chrome
+          - Edge
+
+      workers:
+        description: Number of parallel workers. Auto to use available account pairs
+        type: string
+        required: true
+        default: Auto
+
+      tag:
+        description: Optional tag or regular expression to include (e.g. @smoke).
+        type: string
+        required: false
+        default: ''
+
+      exclude_tag:
+        description: Optional tag or regular expression to exclude (e.g. @flaky).
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onix-web-${{ inputs.environment || 'Beta' }}
+  cancel-in-progress: false
+
+jobs:
+  web_tests:
+    if:
+      ${{ github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name==github.repository }}
+
+    name:
+      Web Tests - ${{ inputs.application || 'Onix Work' }} - ${{ inputs.environment || 'Beta' }} -
+      ${{inputs.browser || 'Chrome' }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    environment: ${{ inputs.environment || 'Beta' }}
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      CI: 'true'
+      TEST_APPLICATION: ${{ inputs.application || 'Onix Work' }}
+      TEST_ENVIRONMENT: ${{ inputs.environment || 'Beta' }}
+      TEST_BROWSER: ${{ inputs.browser || 'Chrome' }}
+      INPUT_WORKERS: ${{ inputs.workers || 'Auto' }}
+      TEST_TAG: ${{ inputs.tag }}
+      EXCLUDE_TAG: ${{ inputs.exclude_tag || '' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Resolve and validate inputs
+        id: selection
+        run: npx tsx scripts/ci/resolve-web-test-inputs.ts
+
+      - name: Prepare environment configuration
+        env:
+          ENV_FILE_CONTENT: ${{ secrets[steps.selection.outputs.secret_name] }}
+          SECRET_NAME: ${{ steps.selection.outputs.secret_name }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ENV_FILE_CONTENT" ]]; then
+            echo "ERROR: Missing $SECRET_NAME for $TEST_ENVIRONMENT. Check environment or repository secrets."
+            exit 1
+          fi
+
+          umask 077
+          printf '%s\n' "$ENV_FILE_CONTENT" > ".env.$TEST_ENV"
+
+      - name: Prepare expected release versions
+        if: ${{ env.TEST_ENVIRONMENT == 'Production' }}
+        env:
+          APPLICATIONS_JSON: ${{ steps.selection.outputs.applications_json }}
+          RELEASE_VERSIONS_JSON: ${{ vars.RELEASE_VERSIONS_JSON }}
+        run: node scripts/ci/prepare-release-versions.js
+
+      - name: Install selected browser
+        run: npx playwright install --with-deps "${{ steps.selection.outputs.browser_channel }}"
+
+      - name: Resolve workers
+        id: workers
+        run: npx tsx scripts/ci/resolve-worker-inputs.ts
+
+      - name: Restore Allure history
+        id: history
+        uses: actions/cache/restore@v6
+        with:
+          path: allure-history/ui.jsonl
+          key:
+            allure-ui-v1-${{ steps.selection.outputs.environment }}-${{
+            steps.selection.outputs.selection_key }}-${{ github.ref }}-${{ github.run_id }}-${{
+            github.run_attempt }}
+          restore-keys: |
+            allure-ui-v1-${{ steps.selection.outputs.environment }}-${{ steps.selection.outputs.selection_key }}-${{ github.ref }}-
+
+      - name: Run Web tests
+        id: tests
+        env:
+          PROJECTS_JSON: ${{ steps.selection.outputs.projects_json }}
+          WORKER_COUNT: ${{ steps.workers.outputs.worker_count }}
+        run: |
+          set -euo pipefail
+
+          args=()
+
+          while IFS= read -r project; do
+            [[ -n "$project" ]] && args+=(--project="$project")
+          done < <(
+            node -e '
+              for (const project of JSON.parse(process.env.PROJECTS_JSON)) {
+                console.log(project);
+              }
+            '
+          )
+
+          args+=(--workers="$WORKER_COUNT")
+
+          if [[ -n "$TEST_TAG" ]]; then
+            args+=(--grep "$TEST_TAG")
+          fi
+
+          if [[ -n "$EXCLUDE_TAG" ]]; then
+            args+=(--grep-invert "$EXCLUDE_TAG")
+          fi
+
+          if [[ "$TEST_ENVIRONMENT" == "Production" ]]; then
+            args+=(--fail-on-flaky-tests)
+          fi
+
+          npm run test:ui -- "${args[@]}"
+
+      - name: Generate Allure report
+        id: allure
+        if:
+          ${{ !cancelled() && steps.tests.outcome != 'skipped' &&
+          hashFiles('allure-results/ui/*-result.json') != '' }}
+        run: npm run report:allure:generate:ui
+
+      - name: Save Allure history
+        if:
+          ${{ !cancelled() && steps.allure.outcome == 'success' && github.event_name
+          !='pull_request' }}
+        uses: actions/cache/save@v6
+        with:
+          path: allure-history/ui.jsonl
+          key: ${{ steps.history.outputs.cache-primary-key }}
+
+      - name: Upload Allure report artifact
+        if: ${{ !cancelled() && steps.allure.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name:
+            allure-${{ steps.selection.outputs.selection_key }}-${{
+            steps.selection.outputs.environment}}-run-${{ github.run_number }}-attempt-${{
+            github.run_attempt }}
+          path: allure-report/ui/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Remove environment configuration
+        if: ${{ always() }}
+        run: rm -f -- ".env.${TEST_ENV:-}" .local/ci-release-versions.json

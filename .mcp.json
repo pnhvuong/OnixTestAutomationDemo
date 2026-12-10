@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "azure-devops": {
+      "tools": ["*"],
+      "type": "http",
+      "url": "https://mcp.dev.azure.com/onixas",
+      "headers": {
+        "X-MCP-Readonly": "true",
+        "X-MCP-Toolsets": "wit,repos,wiki"
+      }
+    },
+    "figma": {
+      "tools": ["*"],
+      "type": "http",
+      "url": "https://mcp.figma.com/mcp"
+    }
+  }
+}

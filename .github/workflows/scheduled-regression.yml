@@ -1,0 +1,32 @@
+name: 'Scheduled Regression'
+
+on:
+  schedule:
+    - cron: '0 15 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ui_regression:
+    name: Web regression · Test · Chrome
+    uses: ./.github/workflows/web-tests.yml
+    with:
+      application: All
+      environment: Test
+      browser: Chrome
+      tag: '@regression'
+    secrets: inherit
+
+  api_regression:
+    name: API regression · Test
+    uses: ./.github/workflows/api-tests.yml
+    with:
+      environment: Test
+      tag: '@regression'
+    secrets: inherit
