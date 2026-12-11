@@ -1,0 +1,13 @@
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest", "--isolated"]
+
+[mcp_servers.azure-devops]
+enabled = false
+command = "npx"
+args = ["-y", "@azure-devops/mcp", "onixas", "-d", "work-items", "repositories", "wiki"]
+enabled_tools = ["wit_work_item", "repo_repository", "repo_file", "wiki"]
+
+[mcp_servers.figma]
+enabled = false
+url = "https://mcp.figma.com/mcp"
