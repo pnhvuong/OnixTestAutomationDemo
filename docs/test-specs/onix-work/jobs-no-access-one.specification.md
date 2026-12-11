@@ -51,9 +51,9 @@ sequenceDiagram
 2. The admin assigns the temporary role to the dedicated automation user.
 
 | Privilege group | Privilege or access level | Required value |
-| --------------- | ------------------------- | -------------- |
-| Access          | Onix Work                 | Enabled        |
-| Job             | Group access              | No access      |
+| --- | --- | --- |
+| Access | Onix Work | Enabled |
+| Job | Group access | No access |
 
 ## Scenarios
 
@@ -71,29 +71,15 @@ sequenceDiagram
 
 **Expected result**
 
-- **Jobs** does not appear in the Modules bar. See
-  [REG-OW-JPR-001](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/OnixWork-Regression-High%20level%20%28Jobs%29.md#L9),
-  [PRM-OW-001](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/References/PRM-OW-001-Places%20to%20access%20Jobs.md#L11),
-  and the request.
+- **Jobs** does not appear in the Modules bar. See [REG-OW-JPR-001](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/OnixWork-Regression-High%20level%20%28Jobs%29.md#L9), [PRM-OW-001](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/References/PRM-OW-001-Places%20to%20access%20Jobs.md#L11), and the request.
 
 ## Cleanup
 
-1. After the test group, the admin assigns the role named by `AUTOMATION_BASE_ROLE_NAME` to the
-   dedicated automation user, even if setup or the test fails.
+1. After the test group, the admin assigns the role named by `AUTOMATION_BASE_ROLE_NAME` to the dedicated automation user, even if setup or the test fails.
 2. If assignment succeeds, delete the temporary role if it exists. Verify that the role is gone.
-3. If assignment fails, keep the temporary role. Report incomplete cleanup if assignment fails or
-   the temporary role's absence cannot be confirmed.
+3. If assignment fails, keep the temporary role. Report incomplete cleanup if assignment fails or the temporary role's absence cannot be confirmed.
 
 ## References
 
-- [OnixWork-Regression-High level (Jobs)](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/OnixWork-Regression-High%20level%20%28Jobs%29.md#L9),
-  line 9, defines the REG-OW-JPR-001 access objective.
-- [PRM-OW-001 — Places to access Jobs](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/References/PRM-OW-001-Places%20to%20access%20Jobs.md#L11),
-  line 11, identifies **Jobs** in the Modules bar. The request specifies that **Jobs** is hidden for
-  this scenario.
-
-## Open items
-
-- The current cleanup flow can attempt deletion after a role assignment error. The plan must account
-  for the cleanup order above.
-  `src/apps/onix-work/flows/settings/user-role-configuration.flow.ts:429`
+- [OnixWork-Regression-High level (Jobs)](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/OnixWork-Regression-High%20level%20%28Jobs%29.md#L9), line 9, defines the REG-OW-JPR-001 access objective.
+- [PRM-OW-001 — Places to access Jobs](https://onix-as.ghe.com/Onix-AS/OnixProductBehavior/blob/d6ec60cd2ae86b9d829f11cb8c8d46bd7916c21f/quality-control/manual-regression/Onix%20Work/References/PRM-OW-001-Places%20to%20access%20Jobs.md#L11), line 11, identifies **Jobs** in the Modules bar. The request specifies that **Jobs** is hidden for this scenario.
